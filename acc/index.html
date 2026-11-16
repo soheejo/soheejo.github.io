@@ -275,8 +275,11 @@ th.sup,td.sup{background:linear-gradient(0deg,rgba(124,58,237,.06),rgba(124,58,2
 .mitem .mb{font-size:12.5px;color:var(--tx2);white-space:pre-wrap;word-break:break-word}
 .mitem .mdate{font-size:11px;color:var(--tx3);margin-top:6px}
 .mitem .mf{display:flex;gap:5px;align-items:center;margin-top:7px;flex-wrap:wrap}
-.kw{display:inline-flex;align-items:center;gap:3px;background:var(--memo-bg);color:var(--memo);
-  border:1px solid var(--memo-line);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;flex-shrink:0}
+/* 키워드 태그: 평소엔 회색, 신규 입금이 걸리면 주황(.hit), 걸린 거래가 없으면 흐린 점선(.zero) */
+.kw{display:inline-flex;align-items:center;gap:3px;background:var(--line2);color:var(--tx2);
+  border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;flex-shrink:0}
+.kw.hit{background:var(--new-bg);color:var(--new);border-color:var(--new-line)}
+.kw.zero{background:transparent;color:var(--tx3);border-style:dashed;font-weight:600}
 .mtop .kw{max-width:100%}
 .mform input,.mform textarea{width:100%;border:1px solid var(--line);background:var(--panel);
   border-radius:8px;padding:7px 10px;margin-bottom:6px;font-size:13px;resize:vertical}
@@ -554,7 +557,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
    통장계좌 누적 관리 — 앱 로직
    ========================================================================= */
 
-const APP_VERSION = "1.7.3";
+const APP_VERSION = "1.7.4";
 
 const LS_KEY = "bankLedger.v1";
 
@@ -1208,6 +1211,7 @@ function renderMemos(){
 
   // 탭
   const memos = memoList(memoTab);
+  const hitIds = new Set(alertHits().map(h => h.m.id));   // 신규 입금이 걸린 메모
   $("#memoTabs").innerHTML =
     `<button class="mtab${memoTab==="active"?" on":""}" data-mtab="active">미완 <b>${nActive}</b></button>
      <button class="mtab${memoTab==="done"?" on":""}" data-mtab="done">완료 <b>${nDone}</b></button>` +
@@ -1274,7 +1278,9 @@ function renderMemos(){
     const n = m.keyword ? DB.txns.filter(t => (t.desc+" "+t.branch).toLowerCase().includes(m.keyword.trim().toLowerCase())).length : 0;
     const edited = m.updatedAt && m.createdAt && m.updatedAt !== m.createdAt;
     const folded = memoFolded.has(m.id);
-    const chip = m.keyword ? `<span class="kw">${esc(m.keyword)} · ${n}건</span>` : "";
+    const state = hitIds.has(m.id) ? " hit" : (n === 0 ? " zero" : "");
+    const stateTip = hitIds.has(m.id) ? "신규 입금이 걸렸습니다" : (n === 0 ? "아직 걸린 거래가 없습니다" : "");
+    const chip = m.keyword ? `<span class="kw${state}"${stateTip?` title="${stateTip}"`:""}>${esc(m.keyword)} · ${n}건</span>` : "";
     return `<div class="mitem${m.pinned?" pin":""}${m.done?" done":""}${folded?" folded":""}">
       <div class="mtop" data-mtoggle="${esc(m.id)}">
         ${chip}<span class="mtitle">${m.pinned?"📌 ":""}${esc(m.title)}</span><span class="carr">▾</span>
